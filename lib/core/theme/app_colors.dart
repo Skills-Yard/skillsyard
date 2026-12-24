@@ -19,7 +19,7 @@ class AppColors {
   static const Color surface = white;
   static const Color surfaceMuted = offWhite;
 
-  static const Color accent = purple;
+  static const Color accent = primary;
   static const Color accentSurface = purpleLight;
 
   static const Color textPrimary = black;

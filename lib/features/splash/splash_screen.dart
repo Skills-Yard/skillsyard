@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_images.dart';
+import '../../core/storage/secure_storage_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_image.dart';
+import '../home/main_shell.dart';
 import '../onboarding/onboarding_screen.dart';
 
 /// Reveals the wordmark with a left-to-right wipe (rather than a fade or a
@@ -52,10 +54,17 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _navigateWhenReady() async {
+    final accessTokenFuture = SecureStorageService.readAccessToken();
     await Future.delayed(_holdBeforeNavigating);
     if (!mounted) return;
+
+    final accessToken = await accessTokenFuture;
+    if (!mounted) return;
+
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+      MaterialPageRoute(
+        builder: (_) => accessToken != null ? const MainShell() : const OnboardingScreen(),
+      ),
     );
   }
 

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import 'package:flutter/services.dart';
 import '../account/account_screen.dart';
 import '../my_learning/my_learning_screen.dart';
 import '../search/search_screen.dart';
-import '../wishlist/wishlist_screen.dart';
-import 'featured_screen.dart';
+import 'home_screen.dart';
+import 'widgets/home_nav_bar.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -16,56 +14,69 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _index = 0;
+  static const _home = 0, _explore = 1;
 
-  static const List<Widget> _screens = [
-    FeaturedScreen(),
-    SearchScreen(),
-    MyLearningScreen(),
-    WishlistScreen(),
-    AccountScreen(),
+  int _index = _home;
+  DateTime? _lastBackPress;
+
+  static const _items = [
+    HomeNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
+    HomeNavItem(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Explore'),
+    HomeNavItem(
+      icon: Icons.calendar_month_outlined,
+      activeIcon: Icons.calendar_month,
+      label: 'Learning',
+    ),
+    HomeNavItem(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Profile',
+    ),
   ];
+
+  late final List<Widget> _screens = [
+    HomeScreen(onSearchTap: () => _select(_explore), onExploreTap: () => _select(_explore)),
+    const SearchScreen(),
+    const MyLearningScreen(),
+    const AccountScreen(),
+  ];
+
+  void _select(int index) => setState(() => _index = index);
+
+  void _handlePop(bool didPop) {
+    if (didPop) return;
+
+    // On any other tab, back goes to Home first instead of leaving the app.
+    if (_index != _home) {
+      _select(_home);
+      return;
+    }
+
+    // Already on Home — require a second back press within 2s to actually exit.
+    final now = DateTime.now();
+    if (_lastBackPress != null && now.difference(_lastBackPress!) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackPress = now;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(content: Text('Press back again to exit'), duration: Duration(seconds: 2)),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _index,
-        onTap: (index) => setState(() => _index = index),
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.textPrimary,
-        unselectedItemColor: AppColors.textMuted,
-        selectedLabelStyle: AppTextStyles.caption.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-        unselectedLabelStyle: AppTextStyles.caption,
-        showUnselectedLabels: true,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.star_border),
-            activeIcon: Icon(Icons.star),
-            label: 'Featured',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.play_circle_outline),
-            activeIcon: Icon(Icons.play_circle_fill),
-            label: 'My learning',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_border),
-            activeIcon: Icon(Icons.favorite),
-            label: 'Wishlist',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.account_circle_outlined),
-            activeIcon: Icon(Icons.account_circle),
-            label: 'Account',
-          ),
-        ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) => _handlePop(didPop),
+      child: Scaffold(
+        // The bar floats over the page; screens get its height as bottom
+        // padding, so their SafeAreas keep content clear of it.
+        extendBody: true,
+        body: IndexedStack(index: _index, children: _screens),
+        bottomNavigationBar: HomeNavBar(items: _items, currentIndex: _index, onTap: _select),
       ),
     );
   }

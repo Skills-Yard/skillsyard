@@ -14,11 +14,15 @@ class EmptyStateBrowseScreen extends StatelessWidget {
     required this.appBarTitle,
     required this.headline,
     required this.subtitle,
+    this.actions,
   });
 
   final String appBarTitle;
   final String headline;
   final String subtitle;
+
+  /// App bar actions; defaults to the cast button.
+  final List<Widget>? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -26,12 +30,13 @@ class EmptyStateBrowseScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(appBarTitle, style: AppTextStyles.h2),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.cast, color: AppColors.textPrimary),
-          ),
-        ],
+        actions: actions ??
+            [
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.cast, color: AppColors.textPrimary),
+              ),
+            ],
       ),
       body: SafeArea(
         child: ResponsiveCenter(

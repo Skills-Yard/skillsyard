@@ -13,7 +13,7 @@ class AppTextStyles {
     double? height,
     double? letterSpacing,
   }) =>
-      GoogleFonts.fraunces(
+      GoogleFonts.poppins(
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,

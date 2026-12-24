@@ -28,7 +28,10 @@ class CourseSection extends StatelessWidget {
             style: AppTextStyles.h2,
             children: [
               TextSpan(text: titlePrefix),
-              TextSpan(text: highlight, style: AppTextStyles.h2.copyWith(color: AppColors.accent)),
+              TextSpan(
+                text: highlight,
+                style: AppTextStyles.h2.copyWith(color: AppColors.accent),
+              ),
             ],
           ),
         ),

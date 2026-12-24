@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/responsive.dart';
 import 'widgets/auth_divider.dart';
+import 'widgets/google_auth_mixin.dart';
 import 'widgets/social_login_row.dart';
 
-class SignUpScreen extends StatefulWidget {
+class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
 
   @override
-  State<SignUpScreen> createState() => _SignUpScreenState();
+  ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignUpScreenState extends State<SignUpScreen> {
+class _SignUpScreenState extends ConsumerState<SignUpScreen> with GoogleAuthMixin {
   bool _receiveOffers = true;
 
   @override
@@ -68,7 +70,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     SizedBox(height: context.scale(24)),
                     const AuthDivider(),
                     SizedBox(height: context.scale(24)),
-                    const SocialLoginRow(),
+                    SocialLoginRow(
+                      onGooglePressed: signInWithGoogle,
+                      isGoogleLoading: isGoogleLoading,
+                    ),
                   ],
                 ),
               ),
