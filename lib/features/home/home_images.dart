@@ -20,17 +20,34 @@ class HomeImages {
   /// The user's avatar (44 x 46).
   static const avatar = '$_dir/avatar.png';
 
+  // -- category pages: header picture (390 wide), 28 px line icons -----------
+
+  static const headerCode = '$_dir/header_code.jpg';
+  static const headerData = '$_dir/header_data.jpg';
+  static const headerDataStar = '$_dir/header_data_star.png'; // 82 x 56
+  static const headerMarketing = '$_dir/header_marketing.jpg';
+  static const headerDesign = '$_dir/header_design.jpg';
+
+  static const iconAll = '$_dir/ic_all.png';
+  static const iconCode = '$_dir/ic_code.png';
+  static const iconData = '$_dir/ic_data.png';
+  static const iconMarketing = '$_dir/ic_marketing.png';
+  static const iconDesign = '$_dir/ic_design.png';
+  static const iconBell = '$_dir/ic_bell.png';
+  static const iconFilter = '$_dir/ic_filter.png';
+  static const iconSearch = '$_dir/ic_search.png';
+
   // -- category tiles: background (tile size) + picture ----------------------
 
-  static const tileDataScienceBg = '$_dir/tile_data_science_bg.png'; // 114 x 118
-  static const tileDataScience = '$_dir/tile_data_science.png'; // 71 x 65
-  static const tileFullStackBg = '$_dir/tile_full_stack_bg.png'; // 114 x 118
-  static const tileFullStack = '$_dir/tile_full_stack.png'; // 56 x 62
-  static const tileMarketingBg = '$_dir/tile_marketing_bg.png'; // 114 x 118
+  static const tileCodeBg = '$_dir/tile_code_bg.jpg'; // 115 x 116
+  static const tileCode = '$_dir/tile_full_stack.png'; // 56 x 62
+  static const tileDataBg = '$_dir/tile_data_bg.jpg'; // 115 x 116
+  static const tileData = '$_dir/tile_data_science.png'; // 71 x 65
+  static const tileMarketingBg = '$_dir/tile_marketing_green_bg.jpg'; // 115 x 116
   static const tileMarketing = '$_dir/tile_marketing.png'; // 57 x 60
-  static const tileAiBg = '$_dir/tile_ai_bg.png'; // 174 x 86
-  static const tileAi = '$_dir/tile_ai.png'; // 59 x 43
-  static const tileSaleBg = '$_dir/tile_sale_bg.png'; // 174 x 86
+  static const tileDesignBg = '$_dir/tile_design_bg.jpg'; // 176 x 85
+  static const tileDesign = topicGraphic;
+  static const tileSaleBg = '$_dir/tile_sale_lime_bg.jpg'; // 174 x 85
   static const tileSale = '$_dir/tile_sale.png'; // 53 x 61
 
   // -- course banners (the person on the right, 185 x 216) -------------------
@@ -38,6 +55,18 @@ class HomeImages {
   static const bannerCrowd = 'assets/images/home_banner_crowd.png';
   static const bannerMust = 'assets/images/home_banner_must.png';
   static const bannerFresh = '$_dir/banner_fresh.png';
+
+  /// The right side of the category pages' banners, person and background
+  /// (198 x 218). It fades out on the left, into the banner's gradient.
+  static const bannerCode1 = '$_dir/banner_c1.png';
+  static const bannerCode3 = '$_dir/banner_c3.png';
+  static const bannerData1 = '$_dir/banner_t1.png';
+  static const bannerData2 = '$_dir/banner_t2.png';
+  static const bannerMarketing1 = '$_dir/banner_m1.png';
+  static const bannerMarketing2 = '$_dir/banner_m2.png';
+  static const bannerDesign1 = '$_dir/banner_d1.png';
+  static const bannerDesign2 = '$_dir/banner_d2.png';
+  static const bannerDesign3 = '$_dir/banner_d3.png';
 
   /// Logos in the banners' badge strip (about 23 x 23 each).
   static const techHtml = '$_dir/tech_html.png';
@@ -87,6 +116,20 @@ class HomeImages {
   static const labGenerativeAi = '$_dir/lab_generative_ai.png'; // 63 x 59
   static const labDataEngineering = '$_dir/lab_data_engineering.png'; // 59 x 59
   static const labBusinessAnalytics = '$_dir/lab_business_analytics.png'; // 64 x 75
+
+  // -- marketing and design topics --------------------------------------------
+
+  static const topicContent = '$_dir/topic_content.png'; // 77 x 41
+  static const topicPerformance = '$_dir/topic_performance.png'; // 64 x 41
+  static const topicBrand = '$_dir/topic_brand.png'; // 68 x 44
+  static const topicGraphicBg = '$_dir/topic_graphic_bg.jpg'; // 236 x 116
+  static const topicGraphic = '$_dir/topic_graphic.png'; // 84 x 50
+  static const topic3dBg = '$_dir/topic_3d_bg.jpg'; // 116 x 116
+  static const topic3d = '$_dir/topic_3d.png'; // 76 x 58
+  static const topicMotionBg = '$_dir/topic_motion_bg.jpg'; // 116 x 116
+  static const topicMotion = '$_dir/topic_motion.png'; // 58 x 48
+  static const topicUiUxBg = '$_dir/topic_uiux_bg.jpg'; // 236 x 116
+  static const topicUiUx = '$_dir/topic_uiux.png'; // 72 x 50
 
   // -- career cards ------------------------------------------------------------
 

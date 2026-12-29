@@ -106,9 +106,17 @@ class _HeaderFallback extends StatelessWidget {
 }
 
 class _GreetingRow extends StatelessWidget {
-  const _GreetingRow({required this.userName});
+  const _GreetingRow({
+    required this.userName,
+    this.color = _ink,
+    this.shadow = const Color(0x6E7EDDA6),
+  });
 
   final String userName;
+  final Color color;
+
+  /// Under the bell button.
+  final Color shadow;
 
   @override
   Widget build(BuildContext context) {
@@ -140,12 +148,17 @@ class _GreetingRow extends StatelessWidget {
               'Hey $userName!',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _spartan(context, 20, FontWeight.w700, lineHeight: 18),
+              style: _spartan(context, 20, FontWeight.w700, color: color, lineHeight: 18),
             ),
           ),
-          _RoundButton(
-            onTap: () {},
-            child: Icon(Icons.notifications_none_rounded, color: _ink, size: s(24)),
+          Align(
+            alignment: Alignment.topCenter,
+            widthFactor: 1,
+            child: _RoundButton(
+              onTap: () {},
+              shadow: shadow,
+              child: const _Glyph(HomeImages.iconBell, color: _ink),
+            ),
           ),
         ],
       ),
@@ -154,9 +167,10 @@ class _GreetingRow extends StatelessWidget {
 }
 
 class _SearchRow extends StatelessWidget {
-  const _SearchRow({this.onTap, this.flat = false});
+  const _SearchRow({this.onTap, this.flat = false, this.style = const _SearchStyle()});
 
   final VoidCallback? onTap;
+  final _SearchStyle style;
 
   /// Without shadows, for the pinned bar: it is redrawn on every frame of a
   /// scroll, and blurred shadows are the costly part of it.
@@ -178,14 +192,18 @@ class _SearchRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(s(46)),
                 boxShadow: flat
                     ? null
-                    : const [
-                        BoxShadow(color: Color(0x528AD5DE), offset: Offset(0, 4), blurRadius: 4),
+                    : [
+                        BoxShadow(
+                          color: style.barShadow,
+                          offset: const Offset(0, 4),
+                          blurRadius: 4,
+                        ),
                       ],
               ),
               child: Row(
                 children: [
-                  Icon(Icons.search_rounded, color: const Color(0xFF19B369), size: s(26)),
-                  SizedBox(width: s(4)),
+                  _Glyph(HomeImages.iconSearch, gradient: style.colors),
+                  SizedBox(width: s(2)),
                   Expanded(
                     child: Text(
                       'Search for courses, programs...',
@@ -209,25 +227,33 @@ class _SearchRow extends StatelessWidget {
         _RoundButton(
           onTap: onTap,
           flat: flat,
-          gradient: const LinearGradient(
+          shadow: style.buttonShadow,
+          gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF084F32), Color(0xFF19B369)],
+            colors: style.colors,
           ),
-          child: Icon(Icons.tune_rounded, color: Colors.white, size: s(20)),
+          child: const _Glyph(HomeImages.iconFilter),
         ),
       ],
     );
   }
 }
 
-/// A 40 px round button with the design's soft green shadow.
+/// A 40 px round button with the design's soft shadow.
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.child, this.onTap, this.gradient, this.flat = false});
+  const _RoundButton({
+    required this.child,
+    required this.shadow,
+    this.onTap,
+    this.gradient,
+    this.flat = false,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
   final Gradient? gradient;
+  final Color shadow;
   final bool flat;
 
   @override
@@ -245,7 +271,7 @@ class _RoundButton extends StatelessWidget {
           gradient: gradient,
           boxShadow: flat
               ? null
-              : const [BoxShadow(color: Color(0x6E7EDDA6), offset: Offset(1, 1), blurRadius: 4)],
+              : [BoxShadow(color: shadow, offset: const Offset(1, 1), blurRadius: 4)],
         ),
         child: child,
       ),
@@ -278,10 +304,12 @@ class _HeroText extends StatelessWidget {
         Transform.translate(
           offset: Offset(-s(8), 0),
           child: Container(
-            height: s(34),
+            // Taller when the phone's text size is turned up.
+            constraints: BoxConstraints(minHeight: s(34)),
             padding: EdgeInsets.symmetric(horizontal: s(8)),
             decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(s(7))),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [Text('CREATIVE EDGE', maxLines: 1, softWrap: false, style: heading)],
@@ -350,8 +378,11 @@ class _HeroIllustration extends StatelessWidget {
 
 // -- category tiles -----------------------------------------------------------
 
+/// The four categories, each opening its page, and the sale.
 class _CategoryTiles extends StatelessWidget {
-  const _CategoryTiles();
+  const _CategoryTiles({required this.onSelect});
+
+  final ValueChanged<HomeCategory> onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -364,41 +395,44 @@ class _CategoryTiles extends StatelessWidget {
             height: s(118),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: _Reveal(
                     order: 0,
                     child: _Tile(
-                      title: 'Data Science\n& Analytics',
-                      background: HomeImages.tileDataScienceBg,
-                      picture: HomeImages.tileDataScience,
-                      pictureSize: Size(71, 65),
-                      colors: [Color(0xFFE3F7EC), Color(0xFFC8EFDB)],
+                      title: 'Code &\nDevelopment',
+                      background: HomeImages.tileCodeBg,
+                      picture: HomeImages.tileCode,
+                      pictureSize: const Size(56, 62),
+                      colors: const [Color(0xFFD5E1FC), Color(0xFFB9D7FD)],
+                      onTap: () => onSelect(HomeCategory.code),
                     ),
                   ),
                 ),
                 SizedBox(width: s(6)),
-                const Expanded(
+                Expanded(
                   child: _Reveal(
                     order: 1,
                     child: _Tile(
-                      title: 'Full Stack\nDevelopment',
-                      background: HomeImages.tileFullStackBg,
-                      picture: HomeImages.tileFullStack,
-                      pictureSize: Size(56, 62),
-                      colors: [Color(0xFFFDEBDD), Color(0xFFF8D3B9)],
+                      title: 'Data &\nAI',
+                      background: HomeImages.tileDataBg,
+                      picture: HomeImages.tileData,
+                      pictureSize: const Size(71, 65),
+                      colors: const [Color(0xFFFFF5CD), Color(0xFFFFEBA0)],
+                      onTap: () => onSelect(HomeCategory.data),
                     ),
                   ),
                 ),
                 SizedBox(width: s(6)),
-                const Expanded(
+                Expanded(
                   child: _Reveal(
                     order: 2,
                     child: _Tile(
                       title: 'Digital\nMarketing',
                       background: HomeImages.tileMarketingBg,
                       picture: HomeImages.tileMarketing,
-                      pictureSize: Size(57, 60),
-                      colors: [Color(0xFFE6EEFF), Color(0xFFCCDCFB)],
+                      pictureSize: const Size(57, 60),
+                      colors: const [Color(0xFFE6F9F4), Color(0xFFCAF3E3)],
+                      onTap: () => onSelect(HomeCategory.marketing),
                     ),
                   ),
                 ),
@@ -410,16 +444,17 @@ class _CategoryTiles extends StatelessWidget {
             height: s(86),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: _Reveal(
                     order: 1,
                     child: _Tile(
-                      title: 'AI & Machine\nLearning Program',
-                      background: HomeImages.tileAiBg,
-                      picture: HomeImages.tileAi,
-                      pictureSize: Size(59, 43),
-                      colors: [Color(0xFFF0EBFF), Color(0xFFDCD2FB)],
+                      title: 'Design &\nCreative',
+                      background: HomeImages.tileDesignBg,
+                      picture: HomeImages.tileDesign,
+                      pictureSize: const Size(84, 50),
+                      colors: const [Color(0xFFFCEBE3), Color(0xFFFEDDCA)],
                       wide: true,
+                      onTap: () => onSelect(HomeCategory.design),
                     ),
                   ),
                 ),
@@ -443,6 +478,7 @@ class _Tile extends StatelessWidget {
     required this.picture,
     required this.pictureSize,
     required this.colors,
+    required this.onTap,
     this.wide = false,
   });
 
@@ -451,33 +487,46 @@ class _Tile extends StatelessWidget {
   final String picture;
   final Size pictureSize;
   final List<Color> colors;
+  final VoidCallback onTap;
+
+  /// The low, wide tile, whose picture stands on the bottom edge.
   final bool wide;
 
   @override
   Widget build(BuildContext context) {
     final s = context.scale;
-    return _TileFrame(
-      background: background,
-      colors: colors,
-      child: Stack(
-        children: [
-          Positioned(
-            left: s(12),
-            top: s(14),
-            right: s(8),
-            child: Text(title, style: _spartan(context, 16, FontWeight.w600, lineHeight: 15)),
+    return Semantics(
+      button: true,
+      child: _Pressable(
+        onTap: onTap,
+        child: _TileFrame(
+          background: background,
+          colors: colors,
+          child: Stack(
+            children: [
+              Positioned(
+                left: s(12),
+                top: s(14),
+                right: s(8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: Text(title, style: _spartan(context, 16, FontWeight.w600, lineHeight: 15)),
+                ),
+              ),
+              Positioned(
+                right: s(wide ? 12 : 16),
+                bottom: s(wide ? 0 : 6),
+                child: _Img(
+                  picture,
+                  width: s(pictureSize.width),
+                  height: s(pictureSize.height),
+                  opacity: 0.9,
+                ),
+              ),
+            ],
           ),
-          Positioned(
-            right: s(wide ? 12 : 16),
-            bottom: s(wide ? 3 : 6),
-            child: _Img(
-              picture,
-              width: s(pictureSize.width),
-              height: s(pictureSize.height),
-              opacity: 0.9,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

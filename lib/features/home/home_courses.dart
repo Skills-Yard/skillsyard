@@ -1,6 +1,6 @@
 part of 'home_screen.dart';
 
-/// A course section: heading, banner, four cards, four picture tiles and
+/// A course section: heading, banner, four picture tiles, four cards and
 /// View All.
 class _CourseSection extends StatelessWidget {
   const _CourseSection({
@@ -12,9 +12,20 @@ class _CourseSection extends StatelessWidget {
     required this.courses,
     this.labelSize = 20,
     this.onViewAll,
-  });
+  }) : badge = _inkSoft,
+       bannerFit = _BannerFit.person;
 
-  /// Courses a section shows: one banner, four cards, four tiles.
+  _CourseSection.styled(_SectionStyle style, {required this.courses, this.onViewAll})
+    : label = style.label,
+      labelColor = style.labelColor,
+      labelSize = 22,
+      bannerImage = style.banner,
+      bannerFit = style.cutout ? _BannerFit.cutout : _BannerFit.side,
+      gradient = style.gradient,
+      stops = _SectionStyle.stops,
+      badge = style.badge;
+
+  /// Courses a section shows: one banner, four tiles, four cards.
   static const count = 9;
 
   final String label;
@@ -23,6 +34,10 @@ class _CourseSection extends StatelessWidget {
   final String bannerImage;
   final List<Color> gradient;
   final List<double> stops;
+  final _BannerFit bannerFit;
+
+  /// The tech badges' fill.
+  final Color badge;
 
   /// [count] courses, in the order above.
   final List<_HomeCourse> courses;
@@ -50,21 +65,23 @@ class _CourseSection extends StatelessWidget {
               colors: gradient,
               stops: stops,
               image: bannerImage,
+              fit: bannerFit,
+              badge: badge,
             ),
           ),
         ),
         SizedBox(height: s(28 - pad)),
         _HorizontalList(
           children: [
-            for (var i = 1; i <= 4; i++)
-              // "Piping Hot" on the first and last card, as in the design.
-              _CourseCard(course: courses[i], hot: i == 1 || i == 4),
+            for (var i = 1; i <= 4; i++) _PictureTile(course: courses[i], justDropped: i == 2),
           ],
         ),
         SizedBox(height: s(28 - pad * 2)),
         _HorizontalList(
           children: [
-            for (var i = 5; i <= 8; i++) _PictureTile(course: courses[i], justDropped: i == 6),
+            for (var i = 5; i <= 8; i++)
+              // "Piping Hot" on the first and last card, as in the design.
+              _CourseCard(course: courses[i], hot: i == 5 || i == 8),
           ],
         ),
         SizedBox(height: s(28 - pad)),
@@ -72,6 +89,18 @@ class _CourseSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// What a banner's picture is, which decides where it goes.
+enum _BannerFit {
+  /// A person cut-out filling a 185 x 216 box (the home page's).
+  person,
+
+  /// The same, 187 wide on the design's own gradient angle.
+  cutout,
+
+  /// The banner's whole right side (198 x 218), background included.
+  side,
 }
 
 /// The big gradient card at the top of a section, with the person on the
@@ -82,17 +111,23 @@ class _FeatureBanner extends StatelessWidget {
     required this.colors,
     required this.stops,
     required this.image,
+    required this.fit,
+    required this.badge,
   });
 
   final _HomeCourse course;
   final List<Color> colors;
   final List<double> stops;
   final String image;
+  final _BannerFit fit;
+  final Color badge;
 
   @override
   Widget build(BuildContext context) {
     final s = context.scale;
     final radius = s(16);
+    final home = fit == _BannerFit.person;
+    final side = fit == _BannerFit.side;
     return _Pressable(
       onTap: () => course.open(context),
       child: SizedBox(
@@ -108,8 +143,8 @@ class _FeatureBanner extends StatelessWidget {
                   // CSS 252.81deg: from the top-right corner toward the
                   // bottom-left.
                   gradient: LinearGradient(
-                    begin: const Alignment(1, -0.35),
-                    end: const Alignment(-1, 0.35),
+                    begin: home ? const Alignment(1, -0.35) : const Alignment(1.068, -0.598),
+                    end: home ? const Alignment(-1, 0.35) : const Alignment(-1.068, 0.598),
                     colors: colors,
                     stops: stops,
                   ),
@@ -119,60 +154,87 @@ class _FeatureBanner extends StatelessWidget {
             // Design: 185 x 216 at left 173, top -18 — on the card's bottom
             // edge, 18 px above its top; only the bottom-right corner rounded.
             Positioned(
-              top: -s(18),
+              top: -s(side ? 20 : 18),
               right: 0,
               bottom: 0,
-              width: s(185),
+              width: s(switch (fit) {
+                _BannerFit.person => 185,
+                _BannerFit.cutout => 187,
+                _BannerFit.side => 198,
+              }),
               child: ClipRRect(
                 borderRadius: BorderRadius.only(bottomRight: Radius.circular(radius)),
                 child: _Img(image, fit: BoxFit.cover, alignment: Alignment.bottomCenter),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(s(20), s(16), s(20), s(16)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: s(160),
-                    child: Text(
-                      course.title.replaceFirst(' ', '\n'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+            // The card's height is fixed, so its text doesn't grow with the
+            // phone's text size: it would be cut off.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(s(20), s(14), s(20), s(14)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Featured Course',
                       style: _spartan(
                         context,
-                        28,
-                        FontWeight.w700,
-                        color: Colors.white,
-                        lineHeight: 26,
+                        14,
+                        FontWeight.w500,
+                        color: _placeholder,
+                        lineHeight: 13,
                       ),
                     ),
-                  ),
-                  SizedBox(height: s(8)),
-                  Text(
-                    course.description,
-                    style: _spartan(
-                      context,
-                      16,
-                      FontWeight.w500,
-                      color: Colors.white,
-                      lineHeight: 15,
+                    SizedBox(height: s(8)),
+                    SizedBox(
+                      width: s(160),
+                      height: s(46),
+                      child: Text(
+                        course.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _spartan(
+                          context,
+                          26,
+                          FontWeight.w700,
+                          color: Colors.white,
+                          lineHeight: 23,
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: s(8)),
-                  const _TechBadges(),
-                  const Spacer(),
-                  Container(
-                    width: s(87),
-                    height: s(30),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(262),
+                    SizedBox(height: s(3)),
+                    SizedBox(
+                      width: s(160),
+                      height: s(26),
+                      child: Text(
+                        course.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _spartan(
+                          context,
+                          14,
+                          FontWeight.w500,
+                          color: _placeholder,
+                          lineHeight: 13,
+                        ),
+                      ),
                     ),
-                    child: Text('Details', style: _spartan(context, 18, FontWeight.w600)),
-                  ),
-                ],
+                    const Spacer(),
+                    _TechBadges(color: badge),
+                    SizedBox(height: s(8)),
+                    Container(
+                      width: s(87),
+                      height: s(30),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(262),
+                      ),
+                      child: Text('Details', style: _spartan(context, 18, FontWeight.w600)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -182,35 +244,37 @@ class _FeatureBanner extends StatelessWidget {
   }
 }
 
-/// HTML · CSS · JS · Tailwind: 36 px dark boxes, 4 px apart, each holding
-/// its logo (a drawn stand-in until the logo file exists).
+/// HTML · CSS · JS · Tailwind: 28 px boxes, 4 px apart, each holding its
+/// logo (a drawn stand-in until the logo file exists).
 class _TechBadges extends StatelessWidget {
-  const _TechBadges();
+  const _TechBadges({required this.color});
+
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final s = context.scale;
     TextStyle mark(Color color) =>
-        _spartan(context, 13, FontWeight.w800, color: color, lineHeight: 13);
+        _spartan(context, 10, FontWeight.w800, color: color, lineHeight: 10);
 
     Widget drawn(Color bg, Widget child) => Container(
-      width: s(21),
-      height: s(23),
+      width: s(16),
+      height: s(17.5),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(s(4))),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(s(3))),
       child: child,
     );
 
     Widget badge(String image, Widget fallback) => Container(
-      width: s(36),
-      height: s(36),
+      width: s(28),
+      height: s(28),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: _inkSoft,
-        borderRadius: BorderRadius.circular(s(8)),
-        border: Border.all(color: _muted, width: 0.5),
+        color: color,
+        borderRadius: BorderRadius.circular(s(6)),
+        border: Border.all(color: const Color(0x99CCCCCC), width: 0.5),
       ),
-      child: _Img(image, width: s(23), height: s(23), fallback: fallback),
+      child: _Img(image, width: s(18), height: s(18), fallback: fallback),
     );
 
     return Row(
@@ -233,7 +297,7 @@ class _TechBadges extends StatelessWidget {
         SizedBox(width: s(4)),
         badge(
           HomeImages.techTailwind,
-          Icon(Icons.waves_rounded, color: const Color(0xFF38BDF8), size: s(22)),
+          Icon(Icons.waves_rounded, color: const Color(0xFF38BDF8), size: s(17)),
         ),
       ],
     );

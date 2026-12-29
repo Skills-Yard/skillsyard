@@ -8,10 +8,15 @@ class _CodingZone extends StatelessWidget {
   final VoidCallback? onTopicTap;
   final VoidCallback? onViewAll;
 
+  static const _tileGradient = RadialGradient(
+    radius: 0.69,
+    colors: [Color(0xFF1981FF), Color(0xFF0F4D99)],
+  );
+
   static const List<(String, String, double, double)> _topics = [
-    ('Web\nDevelopment', HomeImages.zoneWeb, 68, 66),
+    ('Web\nDevelopment', HomeImages.zoneWeb, 75, 66),
     ('Game\nDevelopment', HomeImages.zoneGame, 91, 70),
-    ('App\nDevelopment', HomeImages.zoneApp, 41, 64),
+    ('App\nDevelopment', HomeImages.zoneApp, 44, 64),
     ('Cloud\n& DevOps', HomeImages.zoneCloud, 77, 66),
     ('Cybersecurity', HomeImages.zoneCyber, 62, 68),
     ('AI & ML', HomeImages.zoneAi, 71, 69),
@@ -84,14 +89,7 @@ class _CodingZone extends StatelessWidget {
             left: 0,
             right: 0,
             top: s(126),
-            child: _TopicGrid(
-              topics: _topics,
-              gradient: const RadialGradient(
-                radius: 0.69,
-                colors: [Color(0xFF1981FF), Color(0xFF0F4D99)],
-              ),
-              onTap: onTopicTap,
-            ),
+            child: _TopicGrid(topics: _topics, gradient: _tileGradient, onTap: onTopicTap),
           ),
           Positioned(
             left: 0,

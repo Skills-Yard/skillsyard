@@ -16,8 +16,10 @@ import 'home_images.dart';
 import 'models/course.dart';
 import 'models/remote_course_summary.dart';
 import 'provider/catalog_provider.dart';
+import 'provider/home_category_provider.dart';
 
 part 'home_header.dart';
+part 'home_category.dart';
 part 'home_courses.dart';
 part 'home_zones.dart';
 part 'home_footer.dart';
@@ -81,6 +83,7 @@ class _HomeCourse {
   }
 
   static const placeholder = _HomeCourse(title: 'Course Title', price: 1899, mrp: 2999);
+  static const featuredPlaceholder = _HomeCourse(title: 'Course Title 123 abcd');
 
   final String title;
   final String image;
@@ -97,7 +100,7 @@ class _HomeCourse {
   final Course? course;
 
   // The catalog has no description or rating yet: the design's values.
-  String get description => 'Short Description';
+  String get description => 'Short Description of the course abc.';
   double get rating => 4.7;
 
   static String _titleCase(String s) => s[0].toUpperCase() + s.substring(1).toLowerCase();
@@ -109,7 +112,10 @@ class _HomeCourse {
   }
 }
 
-/// The home tab, top to bottom: greeting and search, hero, category tiles,
+/// The home tab. A category tile opens that category's page in place, with
+/// tabs to move between them; its "All" tab leads back here.
+///
+/// The home page, top to bottom: greeting and search, hero, category tiles,
 /// "The Crowd Favourites", Coding Zone, a promo carousel, "The
 /// Must-Learns", Data and AI Lab, "Fresh Outta Class", two career cards and
 /// the "Your next era" footer. The floating nav bar belongs to [MainShell].
@@ -151,6 +157,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  /// How much of the screen's top the pinned bar covers: the search bar, and
+  /// on a category page its tabs.
+  double _pinnedHeight(BuildContext context) => ref.read(homeCategoryProvider) == HomeCategory.all
+      ? MediaQuery.paddingOf(context).top + context.scale(_pinnedTop + 43)
+      : _PinnedCategoryBar.heightOf(context);
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -166,11 +178,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const <_HomeCourse>[];
 
     // Each section takes its own slice of the catalog (a banner, four
-    // cards, four picture tiles); placeholders fill what it doesn't cover.
+    // picture tiles, four cards); placeholders fill what it doesn't cover.
     List<_HomeCourse> slice(int start) => [
       for (var i = 0; i < _CourseSection.count; i++)
-        start + i < courses.length ? courses[start + i] : _HomeCourse.placeholder,
+        if (start + i < courses.length)
+          courses[start + i]
+        else if (i == 0)
+          _HomeCourse.featuredPlaceholder
+        else
+          _HomeCourse.placeholder,
     ];
+
+    final category = ref.watch(homeCategoryProvider);
+    final theme = _CategoryTheme.of(category);
+    void select(HomeCategory c) => ref.read(homeCategoryProvider.notifier).state = c;
+    // Each page opens at its top.
+    ref.listen(homeCategoryProvider, (_, _) {
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    });
 
     final onSearch = widget.onSearchTap;
     final onExplore = widget.onExploreTap;
@@ -187,14 +212,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+      value: (theme?.dark ?? false ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
         backgroundColor: Colors.white,
         body: Stack(
           children: [
             RefreshIndicator(
-              // Below the pinned search bar, not behind it.
-              edgeOffset: MediaQuery.paddingOf(context).top + s(_pinnedTop + 43),
+              // Below the pinned bar, not behind it.
+              edgeOffset: _pinnedHeight(context),
               onRefresh: () => ref.refresh(catalogProvider.future),
               // No Android stretch at the ends either.
               child: ScrollConfiguration(
@@ -206,65 +232,106 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   // The whole page is built once, up front, so scrolling only moves
                   // finished pictures and never stops to build a section.
                   child: RepaintBoundary(
+                    // A new page, not the old one changed: its cards animate in afresh.
                     child: Column(
+                      key: ValueKey(category),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Header(
-                          userName: widget.userName,
-                          onSearchTap: onSearch,
-                          onExploreTap: onExplore,
-                        ),
-                        const _CategoryTiles(),
-                        gap(42),
-                        _CourseSection(
-                          label: 'The Crowd Favourites',
-                          labelColor: const Color(0xFFF5DEDE),
-                          bannerImage: HomeImages.bannerCrowd,
-                          gradient: const [
-                            Color(0xFF9D5252),
-                            Color(0xFF532F31),
-                            Color(0xFF281B1E),
-                            Color(0xFF20181A),
-                          ],
-                          stops: const [0.0569, 0.4004, 0.7399, 0.9559],
-                          courses: slice(0),
-                          onViewAll: onSearch,
-                        ),
-                        divider(thickness: 3),
-                        _CodingZone(onTopicTap: onExplore, onViewAll: onExplore),
-                        divider(),
-                        _Reveal(child: _PromoCarousel(onExplore: onExplore)),
-                        divider(),
-                        _CourseSection(
-                          label: 'The Must-Learns',
-                          labelSize: 22,
-                          labelColor: const Color(0xFFCEDBD7),
-                          bannerImage: HomeImages.bannerMust,
-                          gradient: const [
-                            Color(0xFF3A745F),
-                            Color(0xFF3F7162),
-                            Color(0xFF0D2324),
-                            Color(0xFF20181A),
-                          ],
-                          stops: const [0.0569, 0.4004, 0.7399, 0.9559],
-                          courses: slice(_CourseSection.count),
-                          onViewAll: onSearch,
-                        ),
-                        divider(),
-                        _DataAiLab(onTopicTap: onExplore, onViewAll: onExplore),
-                        divider(),
-                        _CourseSection(
-                          label: 'Fresh Outta Class',
-                          labelColor: const Color(0xFFEEDFFF),
-                          bannerImage: HomeImages.bannerFresh,
-                          gradient: const [Color(0xFF8D5AC5), Color(0xFF221622), Color(0xFF20181A)],
-                          stops: const [0.0569, 0.7471, 0.9559],
-                          courses: slice(_CourseSection.count * 2),
-                          onViewAll: onSearch,
-                        ),
-                        gap(48),
-                        _CareerCards(onExplore: onExplore),
-                        gap(27),
+                        if (theme != null) ...[
+                          _CategoryHeader(
+                            category: category,
+                            theme: theme,
+                            userName: widget.userName,
+                            onSelect: select,
+                            onSearchTap: onSearch,
+                            onExploreTap: onExplore,
+                          ),
+                          // The first heading is 615 px down the design.
+                          gap(615 - theme.height),
+                          _CourseSection.styled(
+                            theme.sections[0],
+                            courses: slice(0),
+                            onViewAll: onSearch,
+                          ),
+                          divider(),
+                          _Reveal(child: _PromoCarousel(onExplore: onExplore)),
+                          divider(),
+                          _CourseSection.styled(
+                            theme.sections[1],
+                            courses: slice(_CourseSection.count),
+                            onViewAll: onSearch,
+                          ),
+                          divider(),
+                          _CareerCards(onExplore: onExplore),
+                          divider(),
+                          _CourseSection.styled(
+                            theme.sections[2],
+                            courses: slice(_CourseSection.count * 2),
+                            onViewAll: onSearch,
+                          ),
+                          gap(24),
+                        ] else ...[
+                          _Header(
+                            userName: widget.userName,
+                            onSearchTap: onSearch,
+                            onExploreTap: onExplore,
+                          ),
+                          _CategoryTiles(onSelect: select),
+                          gap(42),
+                          _CourseSection(
+                            label: 'The Crowd Favourites',
+                            labelColor: const Color(0xFFF5DEDE),
+                            bannerImage: HomeImages.bannerCrowd,
+                            gradient: const [
+                              Color(0xFF9D5252),
+                              Color(0xFF532F31),
+                              Color(0xFF281B1E),
+                              Color(0xFF20181A),
+                            ],
+                            stops: const [0.0569, 0.4004, 0.7399, 0.9559],
+                            courses: slice(0),
+                            onViewAll: onSearch,
+                          ),
+                          divider(thickness: 3),
+                          _CodingZone(onTopicTap: onExplore, onViewAll: onExplore),
+                          divider(),
+                          _Reveal(child: _PromoCarousel(onExplore: onExplore)),
+                          divider(),
+                          _CourseSection(
+                            label: 'The Must-Learns',
+                            labelSize: 22,
+                            labelColor: const Color(0xFFCEDBD7),
+                            bannerImage: HomeImages.bannerMust,
+                            gradient: const [
+                              Color(0xFF3A745F),
+                              Color(0xFF3F7162),
+                              Color(0xFF0D2324),
+                              Color(0xFF20181A),
+                            ],
+                            stops: const [0.0569, 0.4004, 0.7399, 0.9559],
+                            courses: slice(_CourseSection.count),
+                            onViewAll: onSearch,
+                          ),
+                          divider(),
+                          _DataAiLab(onTopicTap: onExplore, onViewAll: onExplore),
+                          divider(),
+                          _CourseSection(
+                            label: 'Fresh Outta Class',
+                            labelColor: const Color(0xFFEEDFFF),
+                            bannerImage: HomeImages.bannerFresh,
+                            gradient: const [
+                              Color(0xFF8D5AC5),
+                              Color(0xFF221622),
+                              Color(0xFF20181A),
+                            ],
+                            stops: const [0.0569, 0.7471, 0.9559],
+                            courses: slice(_CourseSection.count * 2),
+                            onViewAll: onSearch,
+                          ),
+                          gap(48),
+                          _CareerCards(onExplore: onExplore),
+                          gap(27),
+                        ],
                         const _Footer(),
                       ],
                     ),
@@ -272,7 +339,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            _PinnedSearchBar(offset: _offset, onTap: onSearch),
+            if (theme == null)
+              _PinnedSearchBar(offset: _offset, onTap: onSearch)
+            else
+              _PinnedCategoryBar(
+                offset: _offset,
+                category: category,
+                theme: theme,
+                userName: widget.userName,
+                onSelect: select,
+                onSearchTap: onSearch,
+              ),
           ],
         ),
       ),
@@ -411,6 +488,9 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
   double? _top;
   double _height = 0;
 
+  /// The strip the pinned bar covers, which does not count as visible.
+  double _barBottom = 0;
+
   /// The same along the sideways list.
   double _left = 0;
   double _width = 0;
@@ -473,6 +553,8 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
       if (!box.hasSize || !view.hasSize) return;
       _top = box.localToGlobal(Offset.zero, ancestor: view).dy + position.pixels;
       _height = box.size.height;
+      final home = context.findAncestorStateOfType<_HomeScreenState>();
+      _barBottom = (home?._pinnedHeight(context) ?? 0) + context.scale(10);
       final row = _sideScrollable?.context.findRenderObject();
       final side = _side;
       if (side != null && row is RenderBox && row.hasSize) {
@@ -508,9 +590,7 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
     }
     // Not swiped into view yet.
     if (side != null && (left > row - 12 || right < 12)) return;
-    // The strip the pinned search bar covers does not count as visible.
-    final barBottom = MediaQuery.paddingOf(context).top + context.scale(_pinnedTop + 53);
-    if (top < view * 0.94 && bottom > barBottom) {
+    if (top < view * 0.94 && bottom > _barBottom) {
       _shown = true;
       if (sideways) {
         _from = Offset(left + _width / 2 > row / 2 ? 1 : -1, 0);
@@ -687,7 +767,7 @@ class _Img extends StatelessWidget {
   }
 }
 
-/// A section heading on its pink / green / lilac band, which hugs the text.
+/// A section heading on its slanted colour band, which hugs the text.
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text, {required this.color, this.size = 20});
 
@@ -700,25 +780,44 @@ class _SectionLabel extends StatelessWidget {
     final s = context.scale;
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        height: s(27),
-        padding: EdgeInsets.symmetric(horizontal: s(8)),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(s(7))),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              text.toUpperCase(),
-              maxLines: 1,
-              softWrap: false,
-              style: _spartan(context, size, FontWeight.w700, lineHeight: size * 0.9),
-            ),
-          ],
+      child: CustomPaint(
+        painter: _BandPainter(color: color, lean: s(13)),
+        child: Container(
+          height: s(27),
+          padding: EdgeInsets.only(left: s(8), right: s(12)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                text.toUpperCase(),
+                maxLines: 1,
+                softWrap: false,
+                style: _spartan(context, size, FontWeight.w700, lineHeight: size * 0.9),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// A rounded band whose two ends lean to the right.
+class _BandPainter extends CustomPainter {
+  const _BandPainter({required this.color, required this.lean});
+
+  final Color color;
+  final double lean;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final band = _SlantClipper(topLeft: lean, bottomRight: size.width - lean).getClip(size);
+    canvas.drawPath(band, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BandPainter old) => old.color != color || old.lean != lean;
 }
 
 class _ViewAllButton extends StatelessWidget {
@@ -826,7 +925,7 @@ class _HorizontalList extends StatelessWidget {
   }
 }
 
-/// A 3 x 2 grid of square topic tiles (Coding Zone, Data and AI Lab):
+/// Square topic tiles in rows of three (Coding Zone, Data and AI Lab):
 /// 116 px tiles, 5 px apart across, 6 px down.
 class _TopicGrid extends StatelessWidget {
   const _TopicGrid({required this.topics, required this.gradient, this.onTap});
@@ -864,9 +963,7 @@ class _TopicGrid extends StatelessWidget {
     );
     return Column(
       children: [
-        row(0),
-        SizedBox(height: s(6)),
-        row(3),
+        for (var i = 0; i < topics.length; i += 3) ...[if (i > 0) SizedBox(height: s(6)), row(i)],
       ],
     );
   }
@@ -878,9 +975,10 @@ class _TopicTile extends StatelessWidget {
     required this.image,
     required this.pictureWidth,
     required this.pictureTop,
-    required this.gradient,
+    this.gradient,
+    this.background,
     this.onTap,
-  });
+  }) : assert(gradient != null || background != null);
 
   final String label;
   final String image;
@@ -888,7 +986,10 @@ class _TopicTile extends StatelessWidget {
   /// The picture runs off the tile's bottom edge, as in the design.
   final double pictureWidth;
   final double pictureTop;
-  final Gradient gradient;
+
+  /// One of these is behind it: colours or a picture.
+  final Gradient? gradient;
+  final String? background;
   final VoidCallback? onTap;
 
   @override
@@ -901,6 +1002,7 @@ class _TopicTile extends StatelessWidget {
         decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(s(28))),
         child: Stack(
           children: [
+            if (background != null) Positioned.fill(child: _Img(background!, fit: BoxFit.cover)),
             Positioned(
               left: 0,
               right: 0,
@@ -922,11 +1024,22 @@ class _TopicTile extends StatelessWidget {
               left: s(6),
               right: s(6),
               top: s(24),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: _spartan(context, 16, FontWeight.w500, color: Colors.white, lineHeight: 16),
+              // Room for two lines; a single one sits between them.
+              height: s(34),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: _spartan(
+                    context,
+                    16,
+                    FontWeight.w500,
+                    color: Colors.white,
+                    lineHeight: 16,
+                  ),
+                ),
               ),
             ),
           ],

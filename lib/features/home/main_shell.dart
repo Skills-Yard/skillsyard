@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../account/account_screen.dart';
 import '../my_learning/my_learning_screen.dart';
 import '../search/search_screen.dart';
 import 'home_screen.dart';
+import 'provider/home_category_provider.dart';
 import 'widgets/home_nav_bar.dart';
 
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends ConsumerState<MainShell> {
   static const _home = 0, _explore = 1;
 
   int _index = _home;
@@ -49,6 +51,12 @@ class _MainShellState extends State<MainShell> {
     // On any other tab, back goes to Home first instead of leaving the app.
     if (_index != _home) {
       _select(_home);
+      return;
+    }
+
+    // From a category page, back to the home page itself.
+    if (ref.read(homeCategoryProvider) != HomeCategory.all) {
+      ref.read(homeCategoryProvider.notifier).state = HomeCategory.all;
       return;
     }
 
