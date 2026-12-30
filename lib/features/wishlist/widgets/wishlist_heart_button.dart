@@ -10,9 +10,12 @@ import '../provider/wishlist_provider.dart';
 /// wishlisted. Applies an optimistic update immediately (the round trip to
 /// the backend is otherwise noticeable), reverting on failure.
 class WishlistHeartButton extends ConsumerStatefulWidget {
-  const WishlistHeartButton({super.key, required this.courseId});
+  const WishlistHeartButton({super.key, required this.courseId, this.builder});
 
   final String courseId;
+
+  /// Draws the button in another style; a small heart when null.
+  final Widget Function(BuildContext context, bool wishlisted)? builder;
 
   @override
   ConsumerState<WishlistHeartButton> createState() => _WishlistHeartButtonState();
@@ -61,15 +64,22 @@ class _WishlistHeartButtonState extends ConsumerState<WishlistHeartButton> {
     );
     final wishlisted = _optimistic ?? serverState;
 
-    return GestureDetector(
-      onTap: () => _toggle(wishlisted),
-      child: Padding(
-        padding: EdgeInsets.all(context.scale(6)),
-        child: Icon(
-          wishlisted ? Icons.favorite : Icons.favorite_border,
-          size: context.scale(18),
-          color: wishlisted ? AppColors.error : AppColors.white,
-        ),
+    return Semantics(
+      button: true,
+      toggled: wishlisted,
+      label: 'Save course',
+      child: GestureDetector(
+        onTap: () => _toggle(wishlisted),
+        child:
+            widget.builder?.call(context, wishlisted) ??
+            Padding(
+              padding: EdgeInsets.all(context.scale(6)),
+              child: Icon(
+                wishlisted ? Icons.favorite : Icons.favorite_border,
+                size: context.scale(18),
+                color: wishlisted ? AppColors.error : AppColors.white,
+              ),
+            ),
       ),
     );
   }

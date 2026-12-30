@@ -37,9 +37,13 @@ class CatalogApi {
         'instructorNames level duration price { currency amount } '
         'courseOverview { description image learnings } '
         'courseDetails { description image } '
-        'courseCurriculum { description curriculumPdf } '
+        'courseCurriculum { description curriculumPdf milestones { _id title description '
+        'modules { _id title description lessons { '
+        '... on CourseLessonVideo { type title } ... on CourseLessonQuiz { type title } '
+        '... on CourseLessonReading { type title } ... on CourseLessonCodingQuiz { type title } '
+        '... on CourseLessonAssignment { type title } } } } } '
         'courseFeatures { description image featureList } '
-        'toolsUsed { description image } '
+        'toolsUsed { description image tools { head img } } '
         'careerOpportunities { icon heading } '
         'courseFaq { question answer } } }';
     final data = await GraphqlClient.query(query);

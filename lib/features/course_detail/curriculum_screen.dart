@@ -6,9 +6,12 @@ import '../../core/utils/responsive.dart';
 import 'models/course_detail_content.dart';
 
 class CurriculumScreen extends StatelessWidget {
-  const CurriculumScreen({super.key, required this.content});
+  const CurriculumScreen({super.key, required this.content, this.openSection});
 
   final CourseDetailContent content;
+
+  /// The section to show already opened.
+  final int? openSection;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,11 @@ class CurriculumScreen extends StatelessWidget {
             children: [
               SizedBox(height: context.scale(4)),
               Text(
-                '${sections.length} sections • $totalLectures lectures • ${content.totalDurationLabel}',
+                [
+                  '${sections.length} sections',
+                  '$totalLectures lectures',
+                  if (content.totalDurationLabel.isNotEmpty) content.totalDurationLabel,
+                ].join(' • '),
                 style: AppTextStyles.bodyMuted,
               ),
               SizedBox(height: context.scale(8)),
@@ -35,6 +42,7 @@ class CurriculumScreen extends StatelessWidget {
                     for (int i = 0; i < sections.length; i++) ...[
                       if (i != 0) const Divider(height: 1, color: AppColors.divider),
                       ExpansionTile(
+                        initiallyExpanded: i == openSection,
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: EdgeInsets.only(bottom: context.scale(8)),
                         trailing: Icon(Icons.arrow_drop_down, color: AppColors.accent),

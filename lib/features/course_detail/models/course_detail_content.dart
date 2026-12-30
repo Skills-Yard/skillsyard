@@ -45,8 +45,8 @@ class CourseDetailContent {
 
   /// Real data fetched via `getCourseBySlug`, when available. Only fields
   /// with a clear existing home in the UI (description, learning outcomes,
-  /// level/duration) override the generated filler below — everything else
-  /// (curriculum lectures, instructor bio, reviews) has no real backend
+  /// level/duration, curriculum) override the generated filler below — everything else
+  /// (instructor bio, reviews) has no real backend
   /// equivalent yet, so it stays static.
   final RemoteCourseDetail? remote;
 
@@ -62,7 +62,24 @@ class CourseDetailContent {
     ];
   }
 
-  List<CurriculumSection> get curriculum => const [
+  /// The real milestones, one section each, when the course has them.
+  List<CurriculumSection> get curriculum {
+    final milestones = remote?.milestones ?? const [];
+    if (milestones.isEmpty) return _fillerCurriculum;
+    return [
+      for (final milestone in milestones)
+        CurriculumSection(
+          title: milestone.title,
+          lectures: [
+            for (final module in milestone.modules)
+              for (final lesson in module.lessons)
+                CurriculumLecture(title: lesson.title, duration: ''),
+          ],
+        ),
+    ];
+  }
+
+  static const List<CurriculumSection> _fillerCurriculum = [
         CurriculumSection(
           title: 'Getting Started',
           lectures: [
@@ -136,7 +153,9 @@ class CourseDetailContent {
       .expand((s) => s.lectures)
       .fold(0, (sum, l) => sum + (int.tryParse(l.duration.replaceAll('min', '')) ?? 0));
 
+  /// Empty when no lecture has a known length.
   String get totalDurationLabel {
+    if (_totalMinutes == 0) return '';
     final hours = _totalMinutes ~/ 60;
     final minutes = _totalMinutes % 60;
     if (hours == 0) return '${minutes}m total length';

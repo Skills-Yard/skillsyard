@@ -9,6 +9,7 @@ import '../../core/utils/responsive.dart';
 import '../auth/provider/auth_provider.dart';
 import '../onboarding/onboarding_screen.dart';
 
+/// Settings, opened from the Profile tab.
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
 
@@ -45,7 +46,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('Account', style: AppTextStyles.h2)),
+      appBar: AppBar(title: Text('Settings', style: AppTextStyles.h2)),
       body: SafeArea(
         child: ResponsiveCenter(
           child: Column(

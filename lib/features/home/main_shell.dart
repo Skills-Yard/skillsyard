@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../account/account_screen.dart';
+import '../account/profile_screen.dart';
 import '../my_learning/my_learning_screen.dart';
 import '../search/search_screen.dart';
 import 'home_screen.dart';
@@ -16,31 +16,16 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  static const _home = 0, _explore = 1;
+  static const _home = 0, _explore = 1, _learning = 2;
 
   int _index = _home;
   DateTime? _lastBackPress;
-
-  static const _items = [
-    HomeNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
-    HomeNavItem(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Explore'),
-    HomeNavItem(
-      icon: Icons.calendar_month_outlined,
-      activeIcon: Icons.calendar_month,
-      label: 'Learning',
-    ),
-    HomeNavItem(
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
-      label: 'Profile',
-    ),
-  ];
 
   late final List<Widget> _screens = [
     HomeScreen(onSearchTap: () => _select(_explore), onExploreTap: () => _select(_explore)),
     const SearchScreen(),
     const MyLearningScreen(),
-    const AccountScreen(),
+    ProfileScreen(onOpenLearning: () => _select(_learning), onExplore: () => _select(_explore)),
   ];
 
   void _select(int index) => setState(() => _index = index);
@@ -84,7 +69,7 @@ class _MainShellState extends ConsumerState<MainShell> {
         // padding, so their SafeAreas keep content clear of it.
         extendBody: true,
         body: IndexedStack(index: _index, children: _screens),
-        bottomNavigationBar: HomeNavBar(items: _items, currentIndex: _index, onTap: _select),
+        bottomNavigationBar: HomeNavBar(currentIndex: _index, onTap: _select),
       ),
     );
   }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/course_image_url.dart';
 import '../../core/utils/number_format.dart';
 import '../../core/utils/responsive.dart';
@@ -10,23 +12,26 @@ import '../../core/widgets/app_shimmer.dart';
 import '../../core/widgets/shimmer_box.dart';
 import '../checkout/widgets/checkout_mixin.dart';
 import '../home/models/course.dart';
+import '../home/provider/catalog_provider.dart';
+import 'course_preview_screen.dart';
+import 'curriculum_screen.dart';
+import 'data/course_showcase.dart';
 import 'models/course_detail_content.dart';
-import 'models/price_breakdown.dart';
 import 'models/remote_course_detail.dart';
 import 'provider/course_detail_provider.dart';
-import 'related_courses_screen.dart';
-import 'widgets/course_curriculum_section.dart';
-import 'widgets/course_description_section.dart';
-import 'widgets/course_hero.dart';
-import 'widgets/course_includes_section.dart';
-import 'widgets/course_instructor_section.dart';
-import 'widgets/course_learn_section.dart';
-import 'widgets/course_list_tile.dart';
-import 'widgets/course_plus_banner.dart';
-import 'widgets/course_requirements_section.dart';
-import 'widgets/course_reviews_section.dart';
-import 'widgets/course_sticky_buy_bar.dart';
-import 'widgets/promo_applied_banner.dart';
+import 'widgets/design/course_calls.dart';
+import 'widgets/design/course_features.dart';
+import 'widgets/design/course_header.dart';
+import 'widgets/design/course_intro.dart';
+import 'widgets/design/course_price_sheet.dart';
+import 'widgets/design/course_projects.dart';
+import 'widgets/design/course_roadmap.dart';
+import 'widgets/design/course_support.dart';
+import 'widgets/design/course_tabs.dart';
+import 'widgets/design/section_parts.dart';
+
+/// SkillsYard's WhatsApp number, from skillsyard.com, with India's code.
+const _whatsAppNumber = '919873248878';
 
 class CourseDetailScreen extends ConsumerWidget {
   const CourseDetailScreen({
@@ -42,56 +47,48 @@ class CourseDetailScreen extends ConsumerWidget {
   /// buy flow uses this code directly instead of asking for one.
   final String? promoCode;
 
-  /// The campaign's discount %, shown as a line item in the price card so
-  /// the actual discounted amount is visible immediately, not only at
-  /// checkout.
+  /// The campaign's discount %, shown as a line item in the price sheet so
+  /// the actual discounted amount is visible before checkout.
   final int? promoDiscountPercent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final slug = course.slug;
-    if (slug == null) {
-      return _CourseDetailBody(
-        course: course,
-        content: CourseDetailContent(course),
-        promoCode: promoCode,
-        promoDiscountPercent: promoDiscountPercent,
-      );
-    }
+    if (slug == null) return _body(course, CourseDetailContent(course));
 
-    final detail = ref.watch(courseDetailProvider(slug));
-    return detail.when(
-      data: (remote) {
-        final merged = _mergeCourse(course, remote);
-        return _CourseDetailBody(
-          course: merged,
-          content: CourseDetailContent(merged, remote: remote),
-          promoCode: promoCode,
-          promoDiscountPercent: promoDiscountPercent,
+    return ref
+        .watch(courseDetailProvider(slug))
+        .when(
+          data: (remote) {
+            final merged = _mergeCourse(course, remote);
+            return _body(merged, CourseDetailContent(merged, remote: remote));
+          },
+          loading: () =>
+              const Scaffold(backgroundColor: AppColors.background, body: _CourseDetailSkeleton()),
+          // Falls back to the fully-static content rather than an error screen —
+          // the summary data we already have is enough to show something.
+          error: (error, stackTrace) => _body(course, CourseDetailContent(course)),
         );
-      },
-      loading: () => const Scaffold(
-        backgroundColor: AppColors.background,
-        body: _CourseDetailSkeleton(),
-      ),
-      // Falls back to the fully-static content rather than an error screen —
-      // the summary data we already have is enough to show something.
-      error: (error, stackTrace) => _CourseDetailBody(
-        course: course,
-        content: CourseDetailContent(course),
-        promoCode: promoCode,
-        promoDiscountPercent: promoDiscountPercent,
-      ),
-    );
   }
+
+  Widget _body(Course course, CourseDetailContent content) => _CourseDetailBody(
+    course: course,
+    content: content,
+    promoCode: promoCode,
+    promoDiscountPercent: promoDiscountPercent,
+  );
 
   Course _mergeCourse(Course summary, RemoteCourseDetail remote) {
     return Course(
       title: remote.title,
-      instructor: remote.instructorNames.isNotEmpty ? remote.instructorNames.first : summary.instructor,
+      instructor: remote.instructorNames.isNotEmpty
+          ? remote.instructorNames.first
+          : summary.instructor,
       rating: summary.rating,
       reviewCount: summary.reviewCount,
-      price: remote.priceAmount != null ? '₹${formatThousands(remote.priceAmount!)}.00' : summary.price,
+      price: remote.priceAmount != null
+          ? '₹${formatThousands(remote.priceAmount!)}.00'
+          : summary.price,
       priceAmount: remote.priceAmount ?? summary.priceAmount,
       image: remote.coverImg.isNotEmpty ? resolveCourseImageUrl(remote.coverImg) : summary.image,
       bestseller: summary.bestseller,
@@ -106,33 +103,52 @@ class _CourseDetailSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppShimmer(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        physics: const NeverScrollableScrollPhysics(),
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: ShimmerBox(width: double.infinity, height: double.infinity, borderRadius: BorderRadius.zero),
+    final s = context.scale;
+    return Stack(
+      children: [
+        AppShimmer(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              ShimmerBox(
+                width: double.infinity,
+                height: s(CourseHeaderPhoto.height - 19),
+                borderRadius: BorderRadius.zero,
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(s(16), s(38), s(16), 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ShimmerBox(width: s(300), height: s(24)),
+                    SizedBox(height: s(12)),
+                    ShimmerBox(width: double.infinity, height: s(60)),
+                    SizedBox(height: s(16)),
+                    Row(
+                      children: [
+                        for (var i = 0; i < 3; i++) ...[
+                          if (i > 0) SizedBox(width: s(17)),
+                          Expanded(
+                            child: ShimmerBox(
+                              width: double.infinity,
+                              height: s(95),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    SizedBox(height: s(38)),
+                    ShimmerBox(width: double.infinity, height: s(32)),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.pagePadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: context.scale(20)),
-                ShimmerBox(width: context.scale(220), height: context.scale(22)),
-                SizedBox(height: context.scale(10)),
-                ShimmerBox(width: context.scale(140), height: context.scale(14)),
-                SizedBox(height: context.scale(16)),
-                ShimmerBox(width: context.scale(100), height: context.scale(26)),
-                SizedBox(height: context.scale(16)),
-                ShimmerBox(width: double.infinity, height: context.scale(54), borderRadius: BorderRadius.circular(14)),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+        const CourseTopBar(),
+      ],
     );
   }
 }
@@ -150,131 +166,183 @@ class _CourseDetailBody extends ConsumerStatefulWidget {
   final String? promoCode;
   final int? promoDiscountPercent;
 
-  static const int _maxVisibleRelatedCourses = 3;
-
   @override
   ConsumerState<_CourseDetailBody> createState() => _CourseDetailBodyState();
 }
 
 class _CourseDetailBodyState extends ConsumerState<_CourseDetailBody> with CheckoutMixin {
-  @override
-  Widget build(BuildContext context) {
-    final course = widget.course;
-    final content = widget.content;
-    final relatedCourses = content.instructorCourses;
-    final visibleRelated =
-        relatedCourses.take(_CourseDetailBody._maxVisibleRelatedCourses).toList();
+  final _scroll = ScrollController();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.cast, color: AppColors.textPrimary),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          if (widget.promoCode != null) PromoAppliedBanner(code: widget.promoCode!),
-          CourseHero(
-            course: course,
-            studentCount: content.studentCount,
-            subtitle: content.heroSubtitle,
-            promoDiscountPercent: widget.promoDiscountPercent,
-            onBuyNow: () => startCheckout(course, promoCode: widget.promoCode),
-          ),
-          _sectionPadding(
-            context,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const CoursePlusBanner(),
-                SizedBox(height: context.scale(28)),
-                CourseLearnSection(outcomes: content.learningOutcomes),
-                SizedBox(height: context.scale(28)),
-                CourseIncludesSection(totalLectures: content.totalLectures),
-              ],
-            ),
-          ),
-          const Divider(color: AppColors.divider, height: 1),
-          _sectionPadding(
-            context,
-            child: CourseCurriculumSection(content: content),
-          ),
-          const Divider(color: AppColors.divider, height: 1),
-          _sectionPadding(
-            context,
-            child: CourseRequirementsSection(requirements: content.requirements),
-          ),
-          const Divider(color: AppColors.divider, height: 1),
-          _sectionPadding(
-            context,
-            child: CourseDescriptionSection(description: content.description),
-          ),
-          if (relatedCourses.isNotEmpty) ...[
-            const Divider(color: AppColors.divider, height: 1),
-            _sectionPadding(
-              context,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Students also bought', style: AppTextStyles.h2),
-                  SizedBox(height: context.scale(16)),
-                  for (final related in visibleRelated) ...[
-                    CourseListTile(course: related, showPriceAndBadge: true),
-                    SizedBox(height: context.scale(20)),
-                  ],
-                  if (relatedCourses.length > visibleRelated.length)
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => RelatedCoursesScreen(
-                            courseTitle: course.title,
-                            courses: relatedCourses,
-                          ),
-                        ),
-                      ),
-                      child: const Text('See all'),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          const Divider(color: AppColors.divider, height: 1),
-          _sectionPadding(
-            context,
-            child: CourseInstructorSection(content: content),
-          ),
-          const Divider(color: AppColors.divider, height: 1),
-          _sectionPadding(
-            context,
-            child: CourseReviewsSection(content: content),
-          ),
-          SizedBox(height: context.scale(24)),
-        ],
-      ),
-      bottomNavigationBar: CourseStickyBuyBar(
-        price: course.priceAmount != null
-            ? PriceBreakdown.fromBaseAmount(
-                course.priceAmount!,
-                discountPercent: widget.promoDiscountPercent ?? 0,
-              ).totalLabel
-            : course.price,
-        onBuyNow: () => startCheckout(course, promoCode: widget.promoCode),
+  /// Whether the page has scrolled past its photo.
+  bool _pastPhoto = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final past = _scroll.offset > context.scale(CourseHeaderPhoto.height - 110);
+      if (past != _pastPhoto) setState(() => _pastPhoto = past);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _apply() async {
+    final go = await confirmCoursePrice(
+      context,
+      widget.course,
+      promoCode: widget.promoCode,
+      promoDiscountPercent: widget.promoDiscountPercent,
+    );
+    if (go && mounted) await startCheckout(widget.course, promoCode: widget.promoCode);
+  }
+
+  Future<void> _scheduleCall() async {
+    final message = "Hi SkillsYard, I'd like to schedule a call about ${widget.course.title}.";
+    final link = Uri.https('wa.me', '/$_whatsAppNumber', {'text': message});
+    var opened = false;
+    try {
+      opened = await launchUrl(link, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      // Told to the user below.
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Couldn't open WhatsApp. Please try again.")));
+    }
+  }
+
+  void _share(BuildContext button) {
+    final box = button.findRenderObject() as RenderBox?;
+    SharePlus.instance.share(
+      ShareParams(
+        text: '${widget.course.title}\n${_websiteLink()}',
+        subject: widget.course.title,
+        // An iPad opens the share sheet from here.
+        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
   }
 
-  Widget _sectionPadding(BuildContext context, {required Widget child}) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.pagePadding,
-        vertical: context.scale(24),
+  /// The course's page on skillsyard.com, or the site itself until the
+  /// catalog, which has the category for the address, has loaded.
+  Uri _websiteLink() {
+    final slug = widget.course.slug;
+    final catalog = ref.read(catalogProvider).valueOrNull;
+    final summary = catalog?.courses.where((c) => c.slug == slug).firstOrNull;
+    final category = catalog?.categories.where((c) => c.id == summary?.categoryId).firstOrNull;
+    return Uri.https('skillsyard.com', category == null ? '' : '/category/${category.slug}/$slug');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.scale;
+    final course = widget.course;
+    final content = widget.content;
+    final remote = content.remote;
+    final showcase = CourseShowcase.of(course.slug);
+    final video = remote?.coverVideo ?? '';
+    final milestones = remote?.milestones ?? const [];
+    final tools = remote?.tools ?? const [];
+
+    Widget gap(double height) => SizedBox(height: s(height));
+
+    final top = [
+      CourseIntro(title: course.title, description: content.description),
+      gap(30),
+      CourseTabs(skills: content.learningOutcomes, slug: course.slug),
+      gap(28),
+      const DashedDivider(),
+      gap(36),
+      if (showcase.projects.isNotEmpty) ...[CourseProjects(projects: showcase.projects), gap(38)],
+      NextStepCard(onApply: _apply, onScheduleCall: _scheduleCall, months: remote?.duration ?? 0),
+      gap(38),
+      AdviserBanner(onScheduleCall: _scheduleCall),
+      gap(28),
+      const DashedDivider(),
+      gap(36),
+    ];
+    final learning = [
+      if (milestones.isNotEmpty) ...[
+        CourseRoadmap(
+          milestones: milestones,
+          onOpen: (index) => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => CurriculumScreen(content: content, openSection: index),
+            ),
+          ),
+        ),
+        gap(38),
+      ],
+      if (showcase.features.isNotEmpty) ...[
+        CourseFeatures(features: showcase.features),
+        gap(28),
+        const DashedDivider(),
+        gap(36),
+      ],
+      if (tools.isNotEmpty) ...[CourseTools(tools: tools), gap(38)],
+      const PlacementSupport(),
+      gap(38),
+      const SupportPictures(),
+      gap(22),
+      const CertificationBanner(),
+      gap(25),
+    ];
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _pastPhoto ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              controller: _scroll,
+              child: Column(
+                children: [
+                  CourseHeaderPhoto(
+                    rating: course.rating,
+                    reviewCount: course.reviewCount,
+                    onPlay: video.isEmpty
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CoursePreviewScreen(title: course.title, url: video),
+                            ),
+                          ),
+                  ),
+                  gap(19),
+                  ConstrainedBox(
+                    // Keeps the page's proportions on a tablet.
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [...top, ...learning],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Builder(
+                builder: (bar) => CourseTopBar(
+                  courseId: course.id,
+                  onShare: () => _share(bar),
+                  solid: _pastPhoto,
+                ),
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: CourseBottomBar(onApply: _apply, onScheduleCall: _scheduleCall),
       ),
-      child: child,
     );
   }
 }
