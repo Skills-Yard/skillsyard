@@ -35,9 +35,7 @@ class _CareerGoalScreenState extends ConsumerState<CareerGoalScreen> {
   void _next() {
     if (_selected == null) return;
     ref.read(questionnaireControllerProvider.notifier).setCareerGoal(_selected!);
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const ProfessionSearchScreen()),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfessionSearchScreen()));
   }
 
   @override
@@ -45,13 +43,7 @@ class _CareerGoalScreenState extends ConsumerState<CareerGoalScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        leading: const BackButton(),
-        actions: [
-          TextButton(
-            onPressed: _next,
-            child: const Text('Skip'),
-          ),
-        ],
+        actions: [TextButton(onPressed: _next, child: const Text('Skip'))],
       ),
       body: SafeArea(
         child: ResponsiveCenter(

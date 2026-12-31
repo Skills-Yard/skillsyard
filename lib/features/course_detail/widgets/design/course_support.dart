@@ -31,32 +31,34 @@ class CourseTools extends StatelessWidget {
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(vertical: s(12), horizontal: s(4)),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, tool) in tools.indexed) ...[
-                if (i > 0) Container(width: 1, height: s(72), color: const Color(0xFFE5E7EB)),
-                SizedBox(
-                  width: s(92),
-                  child: Column(
-                    children: [
-                      AppImage(
-                        tool.image,
-                        width: s(46),
-                        height: s(46),
-                        fit: BoxFit.contain,
-                        cacheWidth: s(46 * MediaQuery.devicePixelRatioOf(context)).round(),
-                      ),
-                      SizedBox(height: s(8)),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: s(5)),
-                        child: _ToolName(tool.name),
-                      ),
-                    ],
+          child: RepaintBoundary(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, tool) in tools.indexed) ...[
+                  if (i > 0) Container(width: 1, height: s(72), color: const Color(0xFFE5E7EB)),
+                  SizedBox(
+                    width: s(92),
+                    child: Column(
+                      children: [
+                        AppImage(
+                          tool.image,
+                          width: s(46),
+                          height: s(46),
+                          fit: BoxFit.contain,
+                          cacheWidth: s(46 * MediaQuery.devicePixelRatioOf(context)).round(),
+                        ),
+                        SizedBox(height: s(8)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: s(5)),
+                          child: _ToolName(tool.name),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -11,6 +11,7 @@ class Course {
     required this.reviewCount,
     this.price = '',
     this.priceAmount,
+    this.mrp,
     this.image = '',
     this.bestseller = false,
     this.slug,
@@ -67,6 +68,10 @@ class Course {
   /// compute a GST breakdown exactly instead of parsing [price] back out
   /// of its formatted string.
   final int? priceAmount;
+
+  /// The price before a reduction, shown struck through. The API has none, so
+  /// only the sample course sets it.
+  final int? mrp;
   final String image;
   final bool bestseller;
 

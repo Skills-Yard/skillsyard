@@ -93,15 +93,13 @@ class NextStepCard extends StatelessWidget {
                   Positioned(
                     right: 0,
                     top: 0,
-                    child: Opacity(
-                      opacity: 0.24,
-                      child: Image.asset(
-                        CourseAssets.leaf,
-                        width: s(249),
-                        height: s(80),
-                        fit: BoxFit.fill,
-                        excludeFromSemantics: true,
-                      ),
+                    child: Image.asset(
+                      CourseAssets.leaf,
+                      width: s(249),
+                      height: s(80),
+                      fit: BoxFit.fill,
+                      opacity: const AlwaysStoppedAnimation(0.24),
+                      excludeFromSemantics: true,
                     ),
                   ),
                   Padding(

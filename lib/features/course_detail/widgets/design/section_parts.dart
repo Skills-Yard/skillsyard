@@ -58,6 +58,9 @@ class _DashPainter extends CustomPainter {
 }
 
 /// An SVG icon sized in design px; [color] repaints a one-colour icon.
+///
+/// The colour is put in as the file is read. A colour filter would instead cost
+/// an extra pass on the GPU in every frame of a scroll.
 class DesignIcon extends StatelessWidget {
   const DesignIcon(this.asset, {super.key, required this.width, this.height, this.color});
 
@@ -71,7 +74,25 @@ class DesignIcon extends StatelessWidget {
     asset,
     width: context.scale(width),
     height: context.scale(height ?? width),
-    colorFilter: color == null ? null : ColorFilter.mode(color!, BlendMode.srcIn),
+    colorMapper: color == null ? null : _OneColor(color!),
     excludeFromSemantics: true,
   );
+}
+
+/// Gives every shape of an SVG the same colour, keeping how see-through it is.
+class _OneColor extends ColorMapper {
+  const _OneColor(this.color);
+
+  final Color color;
+
+  @override
+  Color substitute(String? id, String elementName, String attributeName, Color original) =>
+      color.withValues(alpha: color.a * original.a);
+
+  // The parsed icon is cached under this.
+  @override
+  bool operator ==(Object other) => other is _OneColor && other.color == color;
+
+  @override
+  int get hashCode => color.hashCode;
 }

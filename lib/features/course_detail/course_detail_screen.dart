@@ -10,20 +10,21 @@ import '../../core/utils/number_format.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_shimmer.dart';
 import '../../core/widgets/shimmer_box.dart';
-import '../checkout/widgets/checkout_mixin.dart';
+import '../checkout/checkout_screen.dart';
 import '../home/models/course.dart';
 import '../home/provider/catalog_provider.dart';
 import 'course_preview_screen.dart';
 import 'curriculum_screen.dart';
 import 'data/course_showcase.dart';
+import 'data/sample_course.dart';
 import 'models/course_detail_content.dart';
 import 'models/remote_course_detail.dart';
 import 'provider/course_detail_provider.dart';
+import 'widgets/design/course_bottom_bar.dart';
 import 'widgets/design/course_calls.dart';
 import 'widgets/design/course_features.dart';
 import 'widgets/design/course_header.dart';
 import 'widgets/design/course_intro.dart';
-import 'widgets/design/course_price_sheet.dart';
 import 'widgets/design/course_projects.dart';
 import 'widgets/design/course_roadmap.dart';
 import 'widgets/design/course_support.dart';
@@ -47,14 +48,15 @@ class CourseDetailScreen extends ConsumerWidget {
   /// buy flow uses this code directly instead of asking for one.
   final String? promoCode;
 
-  /// The campaign's discount %, shown as a line item in the price sheet so
-  /// the actual discounted amount is visible before checkout.
+  /// The campaign's discount %, taken off the price on the checkout page.
   final int? promoDiscountPercent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final slug = course.slug;
-    if (slug == null) return _body(course, CourseDetailContent(course));
+    if (slug == null) {
+      return _body(course, CourseDetailContent(course, remote: sampleCourseDetail));
+    }
 
     return ref
         .watch(courseDetailProvider(slug))
@@ -170,36 +172,37 @@ class _CourseDetailBody extends ConsumerStatefulWidget {
   ConsumerState<_CourseDetailBody> createState() => _CourseDetailBodyState();
 }
 
-class _CourseDetailBodyState extends ConsumerState<_CourseDetailBody> with CheckoutMixin {
+class _CourseDetailBodyState extends ConsumerState<_CourseDetailBody> {
   final _scroll = ScrollController();
 
-  /// Whether the page has scrolled past its photo.
-  bool _pastPhoto = false;
+  /// Whether the page has scrolled past its photo. Only the top bar and the
+  /// status bar listen to it, so the page itself isn't rebuilt mid-scroll.
+  final _pastPhoto = ValueNotifier(false);
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      final past = _scroll.offset > context.scale(CourseHeaderPhoto.height - 110);
-      if (past != _pastPhoto) setState(() => _pastPhoto = past);
+      _pastPhoto.value = _scroll.offset > context.scale(CourseHeaderPhoto.height - 110);
     });
   }
 
   @override
   void dispose() {
     _scroll.dispose();
+    _pastPhoto.dispose();
     super.dispose();
   }
 
-  Future<void> _apply() async {
-    final go = await confirmCoursePrice(
-      context,
-      widget.course,
-      promoCode: widget.promoCode,
-      promoDiscountPercent: widget.promoDiscountPercent,
-    );
-    if (go && mounted) await startCheckout(widget.course, promoCode: widget.promoCode);
-  }
+  void _apply() => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => CheckoutScreen(
+        course: widget.course,
+        promoCode: widget.promoCode,
+        promoDiscountPercent: widget.promoDiscountPercent,
+      ),
+    ),
+  );
 
   Future<void> _scheduleCall() async {
     final message = "Hi SkillsYard, I'd like to schedule a call about ${widget.course.title}.";
@@ -294,8 +297,12 @@ class _CourseDetailBodyState extends ConsumerState<_CourseDetailBody> with Check
       gap(25),
     ];
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _pastPhoto ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+    return ValueListenableBuilder(
+      valueListenable: _pastPhoto,
+      builder: (context, past, page) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: past ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+        child: page!,
+      ),
       child: Scaffold(
         backgroundColor: Colors.white,
         body: Stack(
@@ -304,16 +311,19 @@ class _CourseDetailBodyState extends ConsumerState<_CourseDetailBody> with Check
               controller: _scroll,
               child: Column(
                 children: [
-                  CourseHeaderPhoto(
-                    rating: course.rating,
-                    reviewCount: course.reviewCount,
-                    onPlay: video.isEmpty
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => CoursePreviewScreen(title: course.title, url: video),
+                  RepaintBoundary(
+                    child: CourseHeaderPhoto(
+                      rating: course.rating,
+                      reviewCount: course.reviewCount,
+                      onPlay: video.isEmpty
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    CoursePreviewScreen(title: course.title, url: video),
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                   gap(19),
                   ConstrainedBox(
@@ -321,7 +331,12 @@ class _CourseDetailBodyState extends ConsumerState<_CourseDetailBody> with Check
                     constraints: const BoxConstraints(maxWidth: 640),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [...top, ...learning],
+                      // Each section is drawn once and then only moved. Without
+                      // this every scrolled pixel redraws the whole page.
+                      children: [
+                        for (final part in [...top, ...learning])
+                          part is SizedBox ? part : RepaintBoundary(child: part),
+                      ],
                     ),
                   ),
                 ],
@@ -331,11 +346,11 @@ class _CourseDetailBodyState extends ConsumerState<_CourseDetailBody> with Check
               left: 0,
               right: 0,
               top: 0,
-              child: Builder(
-                builder: (bar) => CourseTopBar(
-                  courseId: course.id,
-                  onShare: () => _share(bar),
-                  solid: _pastPhoto,
+              child: RepaintBoundary(
+                child: ValueListenableBuilder(
+                  valueListenable: _pastPhoto,
+                  builder: (bar, past, _) =>
+                      CourseTopBar(courseId: course.id, onShare: () => _share(bar), solid: past),
                 ),
               ),
             ),

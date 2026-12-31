@@ -16,15 +16,15 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  static const _home = 0, _explore = 1, _learning = 2;
+  static const _home = 0, _learning = 1, _explore = 2;
 
   int _index = _home;
   DateTime? _lastBackPress;
 
   late final List<Widget> _screens = [
     HomeScreen(onSearchTap: () => _select(_explore), onExploreTap: () => _select(_explore)),
+    MyLearningScreen(onExplore: () => _select(_explore)),
     const SearchScreen(),
-    const MyLearningScreen(),
     ProfileScreen(onOpenLearning: () => _select(_learning), onExplore: () => _select(_explore)),
   ];
 

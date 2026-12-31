@@ -6,12 +6,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_image.dart';
 import '../home/main_shell.dart';
-import '../onboarding/onboarding_screen.dart';
+import '../questionnaire/career_goal_screen.dart';
 
-/// Reveals the wordmark with a left-to-right wipe (rather than a fade or a
-/// scale bounce) and draws an accent underline beneath it — deliberately a
-/// different technique from the icon-scale/background-iris splash used
-/// elsewhere, so the two brands don't feel like the same template.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -19,8 +15,7 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _wipe;
   late final Animation<double> _lift;
@@ -61,9 +56,10 @@ class _SplashScreenState extends State<SplashScreen>
     final accessToken = await accessTokenFuture;
     if (!mounted) return;
 
+    // The onboarding pages are skipped for now; logging out still leads to them.
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => accessToken != null ? const MainShell() : const OnboardingScreen(),
+        builder: (_) => accessToken != null ? const MainShell() : const CareerGoalScreen(),
       ),
     );
   }
@@ -89,11 +85,7 @@ class _SplashScreenState extends State<SplashScreen>
                 children: [
                   ClipRect(
                     clipper: _WipeClipper(_wipe.value),
-                    child: AppImage(
-                      AppImages.logo,
-                      height: context.scale(56),
-                      fit: BoxFit.contain,
-                    ),
+                    child: AppImage(AppImages.logo, height: context.scale(56), fit: BoxFit.contain),
                   ),
                   SizedBox(height: context.scale(14)),
                   SizedBox(

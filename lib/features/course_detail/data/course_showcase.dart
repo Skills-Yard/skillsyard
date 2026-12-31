@@ -16,7 +16,9 @@ class CourseShowcase {
   final List<String> projects;
 
   /// Empty for a course not listed here; its page leaves those sections out.
-  static CourseShowcase of(String? slug) => _bySlug[slug] ?? const CourseShowcase();
+  /// The sample course, which has no slug, borrows the full-stack one's.
+  static CourseShowcase of(String? slug) =>
+      _bySlug[slug ?? 'advance_program_in_fullstack_web_development'] ?? const CourseShowcase();
 }
 
 const _bySlug = {

@@ -3,19 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/design_text.dart';
 import '../../../core/utils/responsive.dart';
 
-/// A tab of the nav bar: an outlined icon, and a coloured one on a pill of its
-/// own colour when it is selected. Sizes are in design px.
+/// A tab of the nav bar: a grey icon, and when it is selected a larger one in
+/// colour, on a pale pill of the same colour. Sizes are in design px.
 class _NavItem {
-  const _NavItem(this.label, this.icon, this.size, this.activeSize, this.pill);
+  const _NavItem(this.label, this.icon, this.size, this.activeSize, this.pill, this.text);
 
   final String label;
   final String icon;
   final Size size;
   final Size activeSize;
   final Color pill;
+  final Color text;
 
   String get image => 'assets/images/nav/$icon.png';
-  String get activeImage => 'assets/images/nav/${icon}_active.png';
 }
 
 /// The app's floating nav bar: 326 x 58 and white, 20 px above the bottom. The
@@ -26,11 +26,33 @@ class HomeNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  // The design has the first two selected; the others' colours follow them.
   static const _items = [
-    _NavItem('Home', 'home', Size(27, 30), Size(30, 30), Color(0xFFA8BEB4)),
-    _NavItem('Explore', 'explore', Size(25, 27), Size(28, 31), Color(0xFFA8B4C2)),
-    _NavItem('Learning', 'learning', Size(27, 28), Size(31, 34), Color(0xFFC2A8AF)),
-    _NavItem('Profile', 'profile', Size(24, 28), Size(32, 34), Color(0xFFAEA7C2)),
+    _NavItem('Home', 'home', Size(24, 24), Size(34, 34), Color(0xFFD5F7EC), Color(0xFF0A5B38)),
+    _NavItem(
+      'Learnings',
+      'learnings',
+      Size(22, 25),
+      Size(30, 33),
+      Color(0xFFC6E7FD),
+      Color(0xFF003A97),
+    ),
+    _NavItem(
+      'Explore',
+      'explore',
+      Size(25, 27),
+      Size(30, 33),
+      Color(0xFFFFDDE8),
+      Color(0xFF97184A),
+    ),
+    _NavItem(
+      'Profile',
+      'profile',
+      Size(26, 28),
+      Size(34, 36),
+      Color(0xFFE7DFFF),
+      Color(0xFF43239B),
+    ),
   ];
 
   @override
@@ -45,7 +67,7 @@ class HomeNavBar extends StatelessWidget {
           child: Container(
             width: s(326),
             height: s(58),
-            padding: EdgeInsets.symmetric(horizontal: s(2)),
+            padding: EdgeInsets.symmetric(horizontal: s(1)),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(s(49)),
@@ -78,6 +100,16 @@ class _NavButton extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static const _inColour = ColorFilter.mode(Colors.transparent, BlendMode.dst);
+
+  /// The icon's brightness without its colour.
+  static const _inGrey = ColorFilter.matrix([
+    0.3, 0.59, 0.11, 0, 0, //
+    0.3, 0.59, 0.11, 0, 0, //
+    0.3, 0.59, 0.11, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ]);
+
   @override
   Widget build(BuildContext context) {
     final s = context.scale;
@@ -96,7 +128,7 @@ class _NavButton extends StatelessWidget {
           curve: Curves.easeOutCubic,
           width: s(selected ? 126 : 58),
           height: s(54),
-          padding: EdgeInsets.symmetric(horizontal: s(selected ? 8 : 0)),
+          padding: EdgeInsets.symmetric(horizontal: s(selected ? 10 : 0)),
           decoration: BoxDecoration(
             color: selected ? item.pill : item.pill.withValues(alpha: 0),
             borderRadius: BorderRadius.circular(s(33)),
@@ -104,15 +136,12 @@ class _NavButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset(
-                selected ? item.activeImage : item.image,
-                width: s(size.width),
-                height: s(size.height),
-                // Keeps the last icon up while the other one loads.
-                gaplessPlayback: true,
+              ColorFiltered(
+                colorFilter: selected ? _inColour : _inGrey,
+                child: Image.asset(item.image, width: s(size.width), height: s(size.height)),
               ),
               if (selected) ...[
-                SizedBox(width: s(8)),
+                SizedBox(width: s(6)),
                 // Smaller while the pill is still growing, and if
                 // the phone's text size leaves no room for it.
                 Flexible(
@@ -120,7 +149,7 @@ class _NavButton extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       item.label,
-                      style: spartan(context, 16, FontWeight.w500, color: Colors.white),
+                      style: spartan(context, 16, FontWeight.w500, color: item.text),
                     ),
                   ),
                 ),

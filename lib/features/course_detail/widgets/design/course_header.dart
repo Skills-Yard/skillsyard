@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/design_text.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/tappable.dart';
-import '../../../wishlist/widgets/wishlist_heart_button.dart';
 import 'course_assets.dart';
+import 'round_buttons.dart';
 import 'section_parts.dart';
 
 /// The photo at the top of the page, with the play button and rating, and
@@ -91,11 +91,7 @@ class _RatingPill extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: s(10)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(s(200)),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF4CD79A), Color(0xFF0D643E)],
-        ),
+        gradient: DesignColors.greenGradient,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -150,61 +146,23 @@ class CourseTopBar extends StatelessWidget {
           Tappable(
             onTap: () => Navigator.of(context).maybePop(),
             label: 'Back',
-            child: const _RoundButton(child: DesignIcon(CourseAssets.back, width: 20, height: 18)),
+            child: const RoundButton(child: DesignIcon(CourseAssets.back, width: 20, height: 18)),
           ),
           const Spacer(),
           if (onShare != null) ...[
             Tappable(
               onTap: onShare,
               label: 'Share',
-              child: const _RoundButton(
+              child: const RoundButton(
                 child: DesignIcon(CourseAssets.share, width: 20.5, height: 22.5),
               ),
             ),
             SizedBox(width: s(12)),
           ],
-          if (courseId != null)
-            WishlistHeartButton(
-              courseId: courseId!,
-              builder: (context, saved) => _RoundButton(
-                // Drawn with the round button in the design: its middle is the icon.
-                child: OverflowBox(
-                  maxWidth: s(51.2),
-                  maxHeight: s(51.2),
-                  child: DesignIcon(
-                    saved ? CourseAssets.bookmarkFilled : CourseAssets.bookmark,
-                    width: 51.2,
-                  ),
-                ),
-              ),
-            ),
+          // Not while the page is loading, when it can't be shared either.
+          if (courseId != null || onShare != null) SaveCourseButton(courseId: courseId),
         ],
       ),
-    );
-  }
-}
-
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.scale;
-    return Container(
-      width: s(40),
-      height: s(40),
-      alignment: Alignment.center,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(color: const Color(0x24000000), blurRadius: s(5.6), offset: Offset(0, s(1))),
-        ],
-      ),
-      child: child,
     );
   }
 }

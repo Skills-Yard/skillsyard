@@ -12,6 +12,7 @@ import '../../core/utils/number_format.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_image.dart';
 import '../course_detail/course_detail_screen.dart';
+import '../course_detail/data/sample_course.dart';
 import 'home_images.dart';
 import 'models/course.dart';
 import 'models/remote_course_summary.dart';
@@ -96,7 +97,8 @@ class _HomeCourse {
   /// Struck-through original price; shown only when known.
   final int? mrp;
 
-  /// The real course behind it, to open its details. Null on placeholders.
+  /// The real course behind it, to open its details. Null on placeholders,
+  /// which open the sample course.
   final Course? course;
 
   // The catalog has no description or rating yet: the design's values.
@@ -106,9 +108,9 @@ class _HomeCourse {
   static String _titleCase(String s) => s[0].toUpperCase() + s.substring(1).toLowerCase();
 
   void open(BuildContext context) {
-    final c = course;
-    if (c == null) return;
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => CourseDetailScreen(course: c)));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => CourseDetailScreen(course: course ?? sampleCourse)));
   }
 }
 

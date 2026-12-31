@@ -32,6 +32,13 @@ class CourseAssets {
   static const adviser = '$_dir/adviser.png';
   static const adviserBackground = '$_dir/adviser_bg.jpg';
 
+  static const toolHtml = '$_dir/tool_html.png';
+  static const toolCss = '$_dir/tool_css.png';
+  static const toolJavaScript = '$_dir/tool_javascript.png';
+  static const toolReact = '$_dir/tool_react.png';
+  static const toolNode = '$_dir/tool_node.png';
+  static const toolExpress = '$_dir/tool_express.png';
+
   static const placementInternship = '$_dir/placement_internship.png';
   static const placementResume = '$_dir/placement_resume.png';
   static const placementMock = '$_dir/placement_mock.png';

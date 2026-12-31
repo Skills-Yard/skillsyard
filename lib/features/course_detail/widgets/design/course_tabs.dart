@@ -306,10 +306,10 @@ class _ReviewCardsState extends ConsumerState<_ReviewCards> {
                               padding: EdgeInsets.only(left: i == 0 ? 0 : s(10)),
                               child: Column(
                                 children: [
-                                  _ReviewCard(reviews[i]),
+                                  RepaintBoundary(child: _ReviewCard(reviews[i])),
                                   if (i + 1 < reviews.length) ...[
                                     SizedBox(height: s(9)),
-                                    _ReviewCard(reviews[i + 1]),
+                                    RepaintBoundary(child: _ReviewCard(reviews[i + 1])),
                                   ],
                                 ],
                               ),

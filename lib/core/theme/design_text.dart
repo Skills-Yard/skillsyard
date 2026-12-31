@@ -12,6 +12,14 @@ class DesignColors {
   static const faint = Color(0xFFCCCCCC);
   static const line = Color(0xFFF4F4F4);
   static const green = Color(0xFF008A59);
+  static const darkGreen = Color(0xFF14754A);
+
+  /// The design's green buttons and pills.
+  static const greenGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF4CD79A), Color(0xFF0D643E)],
+  );
 }
 
 /// League Spartan, the design's main font. Sizes are in design px. The spacing

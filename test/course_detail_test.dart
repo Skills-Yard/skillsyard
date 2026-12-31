@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skillsyard/core/utils/course_image_url.dart';
 import 'package:skillsyard/features/course_detail/course_detail_screen.dart';
 import 'package:skillsyard/features/course_detail/curriculum_screen.dart';
 import 'package:skillsyard/features/course_detail/data/reviews_api.dart';
+import 'package:skillsyard/features/course_detail/data/sample_course.dart';
 import 'package:skillsyard/features/course_detail/models/remote_course_detail.dart';
 import 'package:skillsyard/features/course_detail/provider/course_detail_provider.dart';
 import 'package:skillsyard/features/course_detail/widgets/design/course_calls.dart';
+import 'package:skillsyard/features/home/main_shell.dart';
 import 'package:skillsyard/features/home/models/course.dart';
 
 import 'design_harness.dart';
@@ -118,13 +121,65 @@ void main() {
     expect(find.text('1 / 4'), findsOneWidget);
   });
 
-  testWidgets('Apply Now shows the price, with the promo taken off', (tester) async {
+  testWidgets('Apply Now opens the checkout, with the promo taken off', (tester) async {
     await _open(tester, promo: 10);
     await tester.tap(find.text('Apply Now').last);
     await settle(tester);
-    expect(find.text('Course price'), findsOneWidget);
-    expect(find.text('Promo discount (10%)'), findsOneWidget);
-    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('Checkout'), findsOneWidget);
+    expect(find.text('NEW applied, 10% off'), findsOneWidget);
+    // 1000 + 180 GST - 100.
+    expect(find.text('₹1,080'), findsOneWidget);
+  });
+
+  testWidgets('a home card without a course opens the sample one, with every section', (
+    tester,
+  ) async {
+    await openScreen(tester, const MainShell());
+    await tester.tap(find.text('Course Title 123 abcd').first);
+    await settle(tester);
+    for (final heading in [
+      'Real World Projects',
+      'Learning Roadmap',
+      'Course Features',
+      'Tools',
+      'Placement Support',
+    ]) {
+      expect(find.text(heading), findsWidgets, reason: heading);
+    }
+    expect(find.text('Milestones 1–2 of 5'), findsOneWidget);
+
+    await tester.tap(find.text('Reviews'));
+    await settle(tester);
+    expect(find.text('Aarav Mehta'), findsOneWidget);
+
+    // It can't be bought, but shows its price like any other.
+    await tester.tap(find.text('Apply Now').last);
+    await settle(tester);
+    expect(find.text('To Pay'), findsOneWidget);
+    await tester.tap(find.text('Apply Now').last);
+    await settle(tester);
+    expect(find.textContaining("isn't available for purchase"), findsOneWidget);
+  });
+
+  testWidgets('scrolling moves the page without redrawing or rebuilding it', (tester) async {
+    await openScreen(tester, const CourseDetailScreen(course: sampleCourse), height: 844);
+    final scroll = tester
+        .widget<SingleChildScrollView>(find.byType(SingleChildScrollView).first)
+        .controller!;
+    var painted = 0, rebuilt = 0;
+    debugOnProfilePaint = (_) => painted++;
+    debugOnRebuildDirtyWidget = (_, _) => rebuilt++;
+    // Past the photo, where the top bar turns white.
+    for (var y = 8.0; y <= 800; y += 8) {
+      scroll.jumpTo(y);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    debugOnProfilePaint = null;
+    debugOnRebuildDirtyWidget = null;
+    // It was 945 a frame when every scrolled pixel redrew the whole page.
+    expect(painted / 100, lessThan(100));
+    // The page is about 450 widgets; only the top bar may change.
+    expect(rebuilt, lessThan(300));
   });
 
   testWidgets('cards shrink again once the web fonts have loaded', (tester) async {

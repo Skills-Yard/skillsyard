@@ -49,6 +49,8 @@ class EnrolledCourse {
     );
   }
 
+  bool get isCompleted => completionPercentage >= 100;
+
   final Course course;
   final double completionPercentage;
   final int lessonsCompleted;
